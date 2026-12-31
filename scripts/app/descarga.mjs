@@ -20,10 +20,29 @@ export async function probarDescarga(ctx) {
     );
     revisar('G-code con temperaturas', gcode.includes('M104 S200') && gcode.includes('M140 S60'));
     revisarPausa(ctx, gcode);
+    await probarCompartirRechazado(ctx);
 
     // "Atrás" desde el resultado vuelve a la configuración (no a la barra de progreso).
     await pagina.goBack();
     revisar('atrás desde el resultado → paso 2', await visible('section[data-paso="2"]'));
+}
+
+// Chrome dice que puede compartir (canShare) y después rechaza el .gcode con "Permission denied":
+// en ese caso el archivo se tiene que descargar igual.
+async function probarCompartirRechazado({ page: pagina, ok: revisar, visible }) {
+    await pagina.evaluate(() => {
+        navigator.share = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+        document.getElementById('compartir').hidden = false;
+    });
+    const espera = pagina.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await pagina.tap('#compartir');
+    const descarga = await espera;
+    revisar(
+        'compartir rechazado por el navegador → descarga el G-code',
+        descarga?.suggestedFilename() === 'cubo-20mm_rapido.gcode',
+        descarga?.suggestedFilename() ?? 'no descargó nada',
+    );
+    revisar('compartir rechazado → queda sólo Descargar', !(await visible('#compartir')));
 }
 
 // una sola pausa, entre la capa de Z 2,80 y la de Z 3,08

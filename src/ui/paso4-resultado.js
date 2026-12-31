@@ -34,30 +34,54 @@ function avisosDeCambios() {
     return avisosPostLaminado(cambios, info.tamano?.z, capas);
 }
 
+// true si el navegador ya rechazó un .gcode: no se vuelve a ofrecer Compartir hasta recargar la app.
+let compartirRechazado = false;
+
+/** Descarga el G-code. @returns {void} */
+function descargarGcode() {
+    const url = URL.createObjectURL(archivoGcode());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = estado.resultado.archivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Comparte el G-code. Algunos navegadores (ej. Chrome) dicen que pueden (canShare) y después rechazan el
+ *  archivo con "Permission denied": en ese caso lo descarga y deja sólo Descargar. @returns {Promise<void>} */
+async function compartirGcode() {
+    try {
+        await navigator.share({ files: [archivoGcode()], title: estado.resultado.archivo });
+    } catch (err) {
+        // AbortError: cerró el menú. InvalidStateError: tocó dos veces y el menú ya está abierto.
+        if (err.name === 'AbortError' || err.name === 'InvalidStateError') return;
+        console.warn('No se pudo compartir:', err);
+        compartirRechazado = true;
+        actualizarBotones();
+        descargarGcode();
+        alert(
+            'Este navegador no deja compartir el G-code, así que lo descargamos. Buscalo en tu carpeta de Descargas.',
+        );
+    }
+}
+
+/** Muestra Compartir sólo si el navegador puede compartir archivos; si no, Descargar es el principal.
+ *  @returns {void} */
+function actualizarBotones() {
+    $('compartir').hidden = compartirRechazado || !navigator.canShare?.({ files: [archivoGcode()] });
+    $('descargar').classList.toggle('primario', $('compartir').hidden);
+}
+
 /** Cablea #compartir, #descargar y #otro.
  *  `alOtroModelo`: vuelve al inicio del paso 1 (main: elegirOtroModelo). #otro hace
  *  `estado.resultado = null`, llama a `alOtroModelo()` y después `irA(1)`.
  *  @param {{alOtroModelo: () => void}} callbacks
  *  @returns {void} */
 export function iniciarPaso4({ alOtroModelo }) {
-    $('compartir').onclick = async () => {
-        try {
-            await navigator.share({ files: [archivoGcode()], title: estado.resultado.archivo });
-        } catch (err) {
-            if (err.name !== 'AbortError') alert('No se pudo compartir: ' + err.message);
-        }
-    };
-
-    $('descargar').onclick = () => {
-        const url = URL.createObjectURL(archivoGcode());
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = estado.resultado.archivo;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    };
+    $('compartir').onclick = compartirGcode;
+    $('descargar').onclick = descargarGcode;
 
     $('otro').onclick = () => {
         estado.resultado = null;
@@ -96,9 +120,6 @@ export function mostrarResultado() {
     $('avisoResultado').innerHTML = notas.join('<br><br>');
     $('avisoResultado').hidden = notas.length === 0;
 
-    // "Compartir" sólo si el navegador puede compartir archivos (Android/iOS sí; la mayoría de las PCs no).
-    $('compartir').hidden = !navigator.canShare?.({ files: [archivoGcode()] });
-    $('descargar').classList.toggle('primario', $('compartir').hidden);
-
+    actualizarBotones();
     armarVistaPrevia();
 }

@@ -20,6 +20,9 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 
+- "No se pudo compartir: Permission denied" al entregar el G-code: si el navegador rechaza el archivo, la app lo
+  descarga sola, lo avisa y deja sólo el botón Descargar.
+- Una falla interna del motor durante el laminado ahora muestra un error, en vez de dejar la barra esperando.
 - El laminado se colgaba en ~41 % cuando una capa tenía 8 o más islas (por ejemplo, un texto en relieve o un
   QR): Kiri mandaba las restas entre capas a un pool de sub-workers que la app no usa. Ahora se calculan en el
   mismo worker, y cualquier otro pedido a ese pool corta con un error en vez de colgarse.
