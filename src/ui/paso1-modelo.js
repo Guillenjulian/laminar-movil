@@ -16,6 +16,7 @@ import { crearVisor } from './visor.js';
 import { tipoArchivo, prepararLitofania } from './litofania.js';
 import { prepararTorre } from './torres.js';
 import { prepararPlaca } from './placa-qr.js';
+import { prepararLlavero } from './llavero.js';
 import { $ } from './util-dom.js';
 import { estado, crearPieza } from './estado.js';
 import { iniciarRecientes, mostrarRecientes, programarGuardado, guardarPendiente } from './recientes.js';
@@ -29,6 +30,7 @@ let visor = null; // visor del modelo (se crea al cargar el primer modelo)
 let litofania = null; // hoja "Litofanía desde una foto" (se crea en iniciarPaso1)
 let torres = null; // hoja "Torre de calibración" (se crea en iniciarPaso1)
 let placa = null; // hoja "Placa QR" (se crea en iniciarPaso1)
+let llavero = null; // hoja "Llavero" (se crea en iniciarPaso1)
 const ajuste = crearAjuste({
     visor: () => visor,
     alCambiar: () => {
@@ -71,15 +73,24 @@ export function iniciarPaso1() {
         cerrar: cerrarHojas,
         cargar: (nombre, generar, datos) => cargarArchivo(nombre, null, { generar, placa: datos }),
         litofania: (nombre, buffer) => litofania.abrirFoto(nombre, buffer),
-        cama: () => {
-            const d = buscarImpresora(estado.impresoraId).dispositivo;
-            return { x: d.bedWidth, y: d.bedDepth };
-        },
+        cama: medidaCama,
+    });
+    llavero = prepararLlavero({
+        abrir: () => abrirHoja('llavero'),
+        cerrar: cerrarHojas,
+        cargar: (nombre, generar, datos) => cargarArchivo(nombre, null, { generar, placa: datos }),
+        cama: medidaCama,
     });
     $('botonTorre').onclick = torres.abrir;
     conectarSubida();
     ajuste.conectar();
     piezas.conectar();
+}
+
+/** Ancho y fondo de la cama de la impresora elegida, en mm. */
+function medidaCama() {
+    const d = buscarImpresora(estado.impresoraId).dispositivo;
+    return { x: d.bedWidth, y: d.bedDepth };
 }
 
 /**
@@ -118,6 +129,11 @@ export function elegirOtroModelo() {
 function conectarSubida() {
     $('archivo').onchange = alElegirArchivo;
     $('foto').onchange = alElegirImagenes;
+    $('fotoLlavero').onchange = async e => {
+        const archivo = e.target.files[0];
+        e.target.value = '';
+        if (archivo) await llavero.abrirImagen(archivo.name, await archivo.arrayBuffer());
+    };
     $('otroModelo').onclick = elegirOtroModelo;
     $('siguiente').onclick = () => irA(2);
     $('ejemplo').onclick = async () => {

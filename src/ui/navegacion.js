@@ -43,7 +43,7 @@ export function iniciarNavegacion() {
  * Al cambiar de paso: actualiza .pantalla/.acciones/.pasos, #atras, scroll de #main y avisa a los
  * suscriptores de alMostrarPaso.
  * @param {1|2|3|4} paso
- * @param {'impresoras'|'mi'|'litofania'|'torre'|'placa'|null} [hoja]
+ * @param {'impresoras'|'mi'|'litofania'|'torre'|'placa'|'llavero'|null} [hoja]
  * @returns {void}
  */
 export function mostrar(paso, hoja = null) {
@@ -52,6 +52,7 @@ export function mostrar(paso, hoja = null) {
     $('hojaLitofania').hidden = hoja !== 'litofania';
     $('hojaTorre').hidden = hoja !== 'torre';
     $('hojaPlaca').hidden = hoja !== 'placa';
+    $('hojaLlavero').hidden = hoja !== 'llavero';
     if (paso === estado.paso && yaMostrado) return;
     yaMostrado = true;
     estado.paso = paso;
@@ -81,7 +82,7 @@ export function irA(paso, { reemplazar = false } = {}) {
 
 /**
  * Abre una hoja encima del paso actual (nivel de historial +1).
- * @param {'impresoras'|'mi'|'litofania'|'torre'|'placa'} hoja
+ * @param {'impresoras'|'mi'|'litofania'|'torre'|'placa'|'llavero'} hoja
  * @returns {void}
  */
 export function abrirHoja(hoja) {

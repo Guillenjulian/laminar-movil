@@ -53,6 +53,10 @@
                         Litofanía o placa QR desde una imagen
                         <input type="file" id="foto" accept="image/png,image/jpeg,image/webp" multiple hidden />
                     </label>
+                    <label class="boton chico boton-foto">
+                        Llavero con tu logo o dibujo
+                        <input type="file" id="fotoLlavero" accept="image/png,image/jpeg,image/webp" hidden />
+                    </label>
                     <button class="boton chico boton-foto" id="botonTorre">Torre de calibración</button>
                     <div id="recientes" hidden>
                         <h2>Recientes</h2>
@@ -644,6 +648,119 @@
                 <button type="button" class="boton enlace" id="placaComoLitofania">
                     Hacer una litofanía con esta imagen
                 </button>
+            </div>
+        </section>
+
+        <section class="hoja" id="hojaLlavero" hidden aria-label="Llavero">
+            <header class="barra">
+                <button class="atras" data-cerrar aria-label="Cerrar">‹</button>
+                <h1>Llavero</h1>
+            </header>
+            <div class="contenido-hoja formulario">
+                <figure class="vista-llavero">
+                    <canvas
+                        id="vistaLlavero"
+                        tabindex="0"
+                        role="img"
+                        aria-label="Vista previa del llavero. Con las flechas movés el dibujo."
+                    ></canvas>
+                    <figcaption><span id="nombreImagenLlavero"></span> · <b id="medidaLlavero"></b></figcaption>
+                </figure>
+                <p class="aviso" id="avisoLlavero" role="status" hidden></p>
+                <fieldset>
+                    <legend>Forma</legend>
+                    <div class="formas-llavero">
+                        <label class="opcion">
+                            <input type="radio" name="formaLlavero" value="redondo" checked />
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <circle cx="20" cy="24" r="13" />
+                                <circle cx="20" cy="8" r="4" />
+                            </svg>
+                            <span>Redondo</span>
+                        </label>
+                        <label class="opcion">
+                            <input type="radio" name="formaLlavero" value="chapita" />
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <rect x="4" y="12" width="32" height="17" rx="4" />
+                                <circle cx="10" cy="20.5" r="2.5" />
+                            </svg>
+                            <span>Chapita</span>
+                        </label>
+                        <label class="opcion">
+                            <input type="radio" name="formaLlavero" value="corazon" />
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <path d="M20 35C4 24 5 11 13 11c4 0 7 4 7 4s3-4 7-4c8 0 9 13-7 24z" />
+                                <circle cx="20" cy="9" r="4" />
+                            </svg>
+                            <span>Corazón</span>
+                        </label>
+                        <label class="opcion">
+                            <input type="radio" name="formaLlavero" value="contorno" />
+                            <svg viewBox="0 0 40 40" aria-hidden="true">
+                                <path
+                                    d="M20 11c4 0 5 4 8 4s7-1 7 5-5 6-5 9 1 6-4 6-3-2-6-2-4 3-7 1 0-6-2-9-6-2-6-6 4-3 7-4 4-4 8-4z"
+                                />
+                                <circle cx="20" cy="8" r="4" />
+                            </svg>
+                            <span>Contorno</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <div id="ajusteLlavero">
+                    <div class="fila-deslizador">
+                        <label for="zoomLlavero">Tamaño del dibujo</label><output id="zoomLlaveroValor"></output>
+                    </div>
+                    <input type="range" id="zoomLlavero" min="40" max="250" step="5" value="100" />
+                    <p class="nota">Arrastrá el dibujo en la vista previa para moverlo.</p>
+                    <button type="button" class="boton chico" id="centrarLlavero">Centrar</button>
+                </div>
+                <fieldset id="partesLlavero">
+                    <legend>Qué va en relieve</legend>
+                    <label class="opcion"
+                        ><input type="radio" name="partesLlavero" value="oscuro" checked /><span
+                            ><b>Sólo lo oscuro</b><br /><small>Los trazos de un dibujo pintado.</small></span
+                        ></label
+                    >
+                    <label class="opcion"
+                        ><input type="radio" name="partesLlavero" value="todo" /><span
+                            ><b>Todo el dibujo</b><br /><small>La silueta completa, de un solo color.</small></span
+                        ></label
+                    >
+                </fieldset>
+                <fieldset>
+                    <legend>Tamaño</legend>
+                    <div class="tamanos-llavero">
+                        <label class="opcion"
+                            ><input type="radio" name="tamanoLlavero" value="40" /><span>4 cm</span></label
+                        >
+                        <label class="opcion"
+                            ><input type="radio" name="tamanoLlavero" value="50" checked /><span>5 cm</span></label
+                        >
+                        <label class="opcion"
+                            ><input type="radio" name="tamanoLlavero" value="60" /><span>6 cm</span></label
+                        >
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Colores</legend>
+                    <label class="tilde"
+                        ><input type="checkbox" id="dosColores" checked /> Dos colores (con una pausa para cambiar el
+                        filamento)</label
+                    >
+                    <div class="dos" id="coloresLlavero">
+                        <label>Base <input type="color" id="colorBase" value="#ffffff" /></label>
+                        <label>Dibujo <input type="color" id="colorDibujo" value="#1a1a1a" /></label>
+                    </div>
+                </fieldset>
+                <label
+                    >Cantidad
+                    <input type="number" id="cantidadLlavero" inputmode="numeric" min="1" max="99" step="1" value="1"
+                /></label>
+                <p class="nota">
+                    Sirve para logos, dibujos y textos. Las fotos no quedan bien en dos colores: para eso está la
+                    litofanía.
+                </p>
+                <button type="button" class="boton grande primario" id="generarLlavero">Generar llavero</button>
             </div>
         </section>
 
