@@ -27,6 +27,7 @@
         <button data-caso="esfera">Esfera de 1,2 M triángulos</button>
         <button data-caso="esferaChica">Esfera chica</button>
         <button data-caso="tubo">Tubo con agujero</button>
+        <button data-caso="litofania">Litofanía detallada</button>
     </p>
     <p id="estado">Listo para probar.</p>
     <pre id="salida"></pre>
@@ -38,7 +39,7 @@
         // Para probar con impresoras "propias" (ej. una con límites de temperatura bajos).
         window.ponerImpresorasPropias = ponerImpresorasPropias;
         import { maxTriangulos } from './src/config.js';
-        import { esfera, te, tubo } from './src/prueba/mallas.js';
+        import { esfera, te, tubo, litofaniaDetallada } from './src/prueba/mallas.js';
 
         const estado = document.getElementById('estado');
         const salida = document.getElementById('salida');
@@ -48,6 +49,7 @@
             if (caso === 'esferaChica') return esfera(10, 30); // 20 mm, ~3600 triángulos
             if (caso === 'tubo') return tubo();
             if (caso === 'te') return te();
+            if (caso === 'litofania') return litofaniaDetallada();
             return (await fetch('ejemplos/cubo-20mm.stl')).arrayBuffer();
         }
 

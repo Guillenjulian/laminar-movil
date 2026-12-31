@@ -92,8 +92,15 @@ function revisar(nombre, condicion, detalle = '') {
     if (!condicion) fallas++;
 }
 
-async function laminar(opciones) {
-    const r = await pagina.evaluate(o => window.probar(o), opciones);
+// Si una prueba no termina en este tiempo, damos el laminado por colgado.
+const TOPE_MS = 120_000;
+
+async function laminar(opciones, topeMs = TOPE_MS) {
+    const r = await pagina.evaluate(([o, tope]) => Promise.race([
+        window.probar(o),
+        new Promise((_, mal) => setTimeout(() => mal(new Error(
+            `Colgado: no terminó en ${tope / 1000} s (${document.getElementById('estado').textContent})`)), tope)),
+    ]), [opciones, topeMs]);
     console.log(`\n▶ ${JSON.stringify(opciones)} — ${r.ms} ms, ${r.info.capas} capas, ` +
         `${Math.round(r.info.tiempo / 60)} min, ${(r.info.filamento / 1000).toFixed(2)} m`);
     if (process.env.GUARDAR_GCODE) {
@@ -104,6 +111,11 @@ async function laminar(opciones) {
 }
 
 try {
+    // 0. Litofanía con cientos de islas por capa: Kiri le pasaba la resta entre
+    // capas al pool de sub-workers (que no usamos) y se quedaba esperando siempre.
+    const lito = await laminar({ caso: 'litofania' }, 60_000);
+    revisar('litofanía detallada: termina y llega a los 3,2 mm', lito.g.zMax >= 3 && lito.g.zMax <= 3.6, `Z máx ${lito.g.zMax}`);
+
     // 1. Cubo con calidad Normal: perfil completo de la Ender 3 V3 SE.
     const normal = await laminar({ caso: 'cubo', calidad: 'normal' });
     revisar('start G-code con temperaturas PLA', ['M140 S60', 'M190 S60', 'M104 S200', 'M109 S200', 'G28'].every(normal.g.tiene));

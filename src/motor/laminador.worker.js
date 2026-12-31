@@ -159,6 +159,13 @@ async function laminar(msg) {
     };
 }
 
+// Kiri lamina en promesas que no devuelve: si algo falla ahí adentro no nos
+// enteramos y la app esperaría para siempre. Lo avisamos como cualquier error.
+self.addEventListener('unhandledrejection', e => {
+    console.error(e.reason);
+    self.postMessage({ tipo: 'error', mensaje: e.reason?.message || String(e.reason) });
+});
+
 self.onmessage = async e => {
     const msg = e.data;
     try {

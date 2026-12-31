@@ -1,6 +1,8 @@
 // Mallas sintéticas para probar el motor (sólo las usa prueba-motor.html).
 // Todas devuelven un ArrayBuffer con un STL binario.
 
+import { generarLitofania } from '../motor/litofania.js';
+
 function aSTL(triangulos) {
     const n = triangulos.length / 9;
     const buf = new ArrayBuffer(84 + n * 50);
@@ -62,4 +64,19 @@ export function tubo(lado = 20, hueco = 10, alto = 10) {
         quad(afuera0[j], afuera0[i], adentro0[i], adentro0[j]);     // fondo (anillo de abajo)
     }
     return aSTL(new Float32Array(t));
+}
+
+// Litofanía de una "foto" con mucho detalle: un degradé con textura, que deja
+// cientos de islas en cada capa (como el pelo o el pasto de una foto real).
+export function litofaniaDetallada(ancho = 241, alto = 181) {
+    const grises = new Uint8Array(ancho * alto);
+    let semilla = 1;
+    const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647; // siempre la misma imagen
+    for (let j = 0; j < alto; j++) {
+        for (let i = 0; i < ancho; i++) {
+            const onda = Math.sin(i / 3) * Math.cos(j / 3) * 45;
+            grises[j * ancho + i] = Math.max(0, Math.min(255, 50 + 150 * i / ancho + onda + azar() * 20));
+        }
+    }
+    return aSTL(generarLitofania({ grises, ancho, alto, anchoMm: 60, minMm: 0.8, maxMm: 3.2 }));
 }
