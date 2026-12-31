@@ -27,6 +27,7 @@ import { probarRecientes } from './app/recientes.mjs';
 import { probarTransformar } from './app/transformar.mjs';
 import { probarTorres } from './app/torres.mjs';
 import { probarPlacaQr } from './app/placa-qr.mjs';
+import { probarLlavero } from './app/llavero.mjs';
 import { probarOffline } from './app/offline.mjs';
 import { probarAcomodoConGiros, probarPrecioTrasRecargar } from './app/piezas-extra.mjs';
 
@@ -53,6 +54,7 @@ const AREAS = [
     probarTransformar,
     probarTorres,
     probarPlacaQr,
+    probarLlavero,
     probarPrecioTrasRecargar,
     probarOffline,
 ];

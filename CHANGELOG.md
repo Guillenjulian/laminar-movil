@@ -9,6 +9,8 @@ y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Agregado
 
+- Llaveros desde un logo o dibujo (ADR 0009): redondo, chapita, corazón o con el contorno del dibujo, de 4, 5 o 6 cm, con
+  el agujero puesto, los colores del dibujo reconocidos solos (hasta 5 más la base, cada uno a su altura y con su pausa), vista previa y varias copias por cama.
 - Placa QR (ADR 0004): al elegir una imagen con un código QR (por ejemplo, la lámina de un punto de control), la app
   arma una placa de 10 × 15 cm con el QR rehecho limpio y los textos copiados de la imagen en relieve, y al laminar
   pone sola las dos pausas para imprimirla con un extrusor: blanco, negro y bordó (los textos rojizos de la lámina).

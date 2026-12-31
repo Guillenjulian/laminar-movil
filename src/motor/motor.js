@@ -127,6 +127,14 @@ export async function torreAStl({ tipo, ...opciones }, { signal } = {}) {
     return { stl: r.stl };
 }
 
+// Arma uno o varios llaveros iguales en una sola malla (ver llavero.js): `dibujo` es el análisis de la imagen
+// (ui/llavero-imagen.js) con su `tinta`, y `lugares` dice dónde va cada copia. Devuelve { stl: ArrayBuffer }.
+export async function llaverosAStl(dibujo, opciones, lugares) {
+    const worker = new Worker(new URL('./convertir.worker.js', import.meta.url), { type: 'module' });
+    const r = await correr(worker, { tipo: 'llaveros', dibujo, opciones, lugares }, []);
+    return { stl: r.stl };
+}
+
 // Arma una o varias placas QR en una sola malla a partir del análisis de cada lámina (ver ui/placa-imagen.js
 // y placa-qr.js); `lugares` dice dónde va cada una y `formato` es 'placa' (10 × 15 con textos) o 'cuadrado'
 // (sólo QR, con el nombre grabado atrás). Devuelve { stl: ArrayBuffer }. Transfiere las máscaras.

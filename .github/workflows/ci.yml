@@ -74,6 +74,9 @@ jobs:
             - name: Test placa
               run: npm run test:placa
 
+            - name: Test llavero
+              run: npm run test:llavero
+
             - name: Test motor
               run: npm run test:motor
 

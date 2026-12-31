@@ -44,6 +44,7 @@ export const CONTRATOS = {
             'ui/litofania',
             'ui/torres',
             'ui/placa-qr',
+            'ui/llavero',
             MOTOR,
             PERFILES,
             'almacen',
@@ -75,6 +76,24 @@ export const CONTRATOS = {
     'ui/placa-qr': {
         exports: { prepararPlaca: 1, nombrePlaca: 1 },
         importa: [MOTOR, 'motor/placa-medidas', 'ui/util-dom', 'ui/placa-imagen'], // placa-imagen con import() dinámico
+    },
+    'ui/llavero': {
+        exports: { prepararLlavero: 1, nombreLlavero: 1 },
+        importa: [
+            MOTOR,
+            'motor/llavero',
+            'motor/llavero-medidas',
+            'motor/placa-medidas',
+            'ui/llavero-imagen',
+            'ui/llavero-colores',
+            'ui/util-dom',
+            FORMATO,
+        ],
+    },
+    'ui/llavero-imagen': { exports: { analizarDibujo: 1 }, importa: ['ui/llavero-colores'] },
+    'ui/llavero-colores': {
+        exports: { separarColores: 2, nivelesDeColor: 2, aHex: 1, MAXIMO_COLORES: 'valor' },
+        importa: [],
     },
     'ui/placa-imagen': {
         exports: { luminancias: 1, buscarQr: 1, esDestacado: 1, analizarLamina: 1 },
