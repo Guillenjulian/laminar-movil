@@ -8,10 +8,12 @@ import { materiales, armarConfiguracion } from '../perfiles/perfiles.js';
 import * as formato from './formato.js';
 import * as almacen from '../almacen.js';
 
-// Se leen una sola vez al cargar la app (main.js ya espera con top-level await).
-let precios = (await almacen.leerAjuste('precios').catch(() => null)) || {};
+// Se leen una sola vez al arrancar: `iniciarMateriales()` devuelve la promesa y main.js la espera
+// antes del primer dibujo.
+let precios = {};
 
-const escapar = texto => String(texto).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const escapar = texto =>
+    String(texto).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // Lista [id, material] sin las claves de comentario.
 export function listaMateriales() {
@@ -42,7 +44,7 @@ export function dibujarTarjeta(contenedor, config) {
     const id = config.material;
     const m = material(id);
     const { proceso, avisos } = armarConfiguracion(config);
-    const ventilador = Math.round((proceso.outputFanSpeed || 0) / 255 * 100);
+    const ventilador = Math.round(((proceso.outputFanSpeed || 0) / 255) * 100);
     const p = precio(id);
     contenedor.innerHTML = `<div class="tarjeta-material">
         <p class="descripcion">${escapar(m.descripcion || '')}</p>
@@ -70,7 +72,7 @@ export function filasResumen(mmFilamento, diametro, id) {
     const g = formato.gramos(mmFilamento, diametro, densidad);
     const p = precio(id);
     const costo = p
-        ? `≈ ${formato.pesos(g * p / 1000)}`
+        ? `≈ ${formato.pesos((g * p) / 1000)}`
         : '<button type="button" class="enlace" data-poner-precio>Poné el precio del rollo en el paso 2</button>';
     return [
         ['Filamento', formato.filamento(mmFilamento, diametro, densidad)],
@@ -78,10 +80,24 @@ export function filasResumen(mmFilamento, diametro, id) {
     ];
 }
 
-// "Poné el precio": vuelve al paso 2 (el resultado se abre reemplazando al
-// paso 3, así que "atrás" lleva a la configuración) y pone el foco en el precio.
-document.addEventListener('click', e => {
-    if (!e.target.closest('[data-poner-precio]')) return;
-    history.back();
-    addEventListener('popstate', () => setTimeout(() => document.getElementById('precioRollo')?.focus(), 50), { once: true });
-});
+/**
+ * Registra el listener de "Poné el precio": vuelve al paso 2 (el resultado se
+ * abre reemplazando al paso 3, así que "atrás" lleva a la configuración) y
+ * pone el foco en el precio. Llamar una sola vez desde main.js. Devuelve una promesa que se cumple
+ * cuando los precios guardados ya están cargados (main.js la espera antes del primer dibujo).
+ */
+export function iniciarMateriales() {
+    document.addEventListener('click', e => {
+        if (!e.target.closest('[data-poner-precio]')) return;
+        history.back();
+        addEventListener('popstate', () => setTimeout(() => document.getElementById('precioRollo')?.focus(), 50), {
+            once: true,
+        });
+    });
+    return almacen
+        .leerAjuste('precios')
+        .catch(() => null)
+        .then(guardados => {
+            precios = guardados || {};
+        });
+}

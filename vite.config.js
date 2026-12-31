@@ -22,8 +22,14 @@ function serviceWorker() {
                     if (f.isDirectory()) recorrer(ruta);
                     else {
                         const rel = path.relative(salida, ruta).split(path.sep).join('/');
-                        // La página de diagnóstico no hace falta offline.
-                        if (rel === 'sw.js' || rel.startsWith('prueba-motor') || rel.includes('pruebaMotor')) continue;
+                        // La página de diagnóstico (y su worker de pruebas) no hace falta offline.
+                        if (
+                            rel === 'sw.js' ||
+                            rel.startsWith('prueba-motor') ||
+                            rel.includes('pruebaMotor') ||
+                            rel.includes('prueba-piezas')
+                        )
+                            continue;
                         archivos.push(rel === 'index.html' ? './' : rel);
                         hash.update(rel).update(fs.readFileSync(ruta));
                     }
@@ -31,7 +37,8 @@ function serviceWorker() {
             };
             recorrer(salida);
             archivos.sort();
-            const codigo = fs.readFileSync(path.resolve('src/sw.js'), 'utf8')
+            const codigo = fs
+                .readFileSync(path.resolve('src/sw.js'), 'utf8')
                 .replace('self.__ARCHIVOS__', JSON.stringify(archivos, null, 4))
                 .replace('self.__VERSION__', JSON.stringify(hash.digest('hex').slice(0, 12)));
             fs.writeFileSync(path.join(salida, 'sw.js'), codigo);
