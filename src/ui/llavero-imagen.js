@@ -3,7 +3,10 @@
 // Responsabilidad: a partir de los píxeles RGBA, separar el fondo (transparente o del color del borde),
 // recortar el dibujo y dar dos campos de 0 a 255 (128 = el borde, así al agrandar queda suave): `silueta`,
 // todo el dibujo, y `oscuro`, sólo sus partes oscuras (los trazos de un dibujo pintado).
+// Los colores del dibujo los separa llavero-colores.js.
 // No toca el DOM: recibe `{ data, width, height }` (como un ImageData), así corre también en Node.
+
+import { separarColores } from './llavero-colores.js';
 
 const DISTINTO = 50; // diferencia con el fondo (en el canal que más cambia) desde la que un píxel es dibujo
 const CONTRASTE = 60; // diferencia de luminancia entre lo oscuro y lo claro para ofrecer "sólo lo oscuro"
@@ -19,14 +22,18 @@ function colorDelBorde({ data, width: W, height: H }) {
     return [0, 1, 2].map(k => orilla.map(i => data[i * 4 + k]).sort((a, b) => a - b)[orilla.length >> 1]);
 }
 
-// Campo de todo el dibujo. Con fondo transparente manda la transparencia; si no, la diferencia con el fondo.
-function campoSilueta(img) {
-    const { data, width: W, height: H } = img;
-    const n = W * H;
+// Color del fondo, o null si es transparente.
+function colorDelFondo(img) {
+    const n = img.width * img.height;
     let transparentes = 0;
-    for (let i = 0; i < n; i++) if (data[i * 4 + 3] < 128) transparentes++;
-    if (transparentes > n * 0.02) return Uint8Array.from({ length: n }, (_, i) => data[i * 4 + 3]);
-    const f = colorDelBorde(img);
+    for (let i = 0; i < n; i++) if (img.data[i * 4 + 3] < 128) transparentes++;
+    return transparentes > n * 0.02 ? null : colorDelBorde(img);
+}
+
+// Campo de todo el dibujo. Con fondo transparente manda la transparencia; si no, la diferencia con el fondo.
+function campoSilueta({ data, width: W, height: H }, f) {
+    const n = W * H;
+    if (!f) return Uint8Array.from({ length: n }, (_, i) => data[i * 4 + 3]);
     return Uint8Array.from({ length: n }, (_, i) => {
         const p = i * 4;
         const dif = Math.max(...f.map((c, k) => Math.abs(data[p + k] - c)));
@@ -69,15 +76,18 @@ function cajaDelDibujo(silueta, W) {
 /**
  * Separa el dibujo del fondo.
  * @param {{data: Uint8ClampedArray, width: number, height: number}} img
- * @returns {{ancho: number, alto: number, silueta: Uint8Array, oscuro: Uint8Array|null}|null} recortado al
- *   dibujo; `oscuro` es null si no hay partes claras y oscuras. null si no hay dibujo (imagen lisa).
+ * @returns {{ancho: number, alto: number, fondo: number[]|null, colores: object[], etiquetas: Uint8Array,
+ *   silueta: Uint8Array, oscuro: Uint8Array|null}|null} recortado al dibujo; `fondo`: su color, o null si es
+ *   transparente; `colores` y `etiquetas`: ver separarColores; `oscuro` es null si no hay partes claras y oscuras. null si no hay dibujo (imagen lisa).
  */
 export function analizarDibujo(img) {
     const { data, width: W } = img;
-    const silueta = campoSilueta(img);
+    const fondo = colorDelFondo(img);
+    const silueta = campoSilueta(img, fondo);
     const caja = cajaDelDibujo(silueta, W);
     if (!caja || caja.ancho < 8 || caja.alto < 8) return null;
     const umbral = umbralOscuro(data, silueta);
+    const { colores, etiquetas } = separarColores(img, silueta);
     const recortar = valor => {
         const r = new Uint8Array(caja.ancho * caja.alto);
         for (let y = 0; y < caja.alto; y++)
@@ -87,6 +97,9 @@ export function analizarDibujo(img) {
     return {
         ancho: caja.ancho,
         alto: caja.alto,
+        fondo,
+        colores,
+        etiquetas: recortar(i => etiquetas[i]),
         silueta: recortar(i => silueta[i]),
         oscuro:
             umbral === null ? null : recortar(i => Math.min(silueta[i], campo(128 + umbral - luminancia(data, i * 4)))),

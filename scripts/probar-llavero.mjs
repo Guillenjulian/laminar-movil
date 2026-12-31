@@ -5,11 +5,12 @@
 
 import { distancia2, agrandar, achicar, rellenarHuecos, contarPartes } from '../src/motor/distancias.js';
 import { disenarLlavero, generarLlaveros } from '../src/motor/llavero.js';
-import { FORMAS_LLAVERO, LLAVERO } from '../src/motor/llavero-medidas.js';
+import { FORMAS_LLAVERO, alturasLlavero } from '../src/motor/llavero-medidas.js';
 import { lugaresEnCama } from '../src/motor/placa-medidas.js';
 import { analizarDibujo } from '../src/ui/llavero-imagen.js';
 import { cerrada, rango } from './placa/malla.mjs';
-import { imagen, carita, letras, trazoFino } from './llavero/dibujos.mjs';
+import { nivelesDeColor } from '../src/ui/llavero-colores.js';
+import { imagen, carita, letras, trazoFino, escudo, hocico } from './llavero/dibujos.mjs';
 
 let fallas = 0;
 function revisar(nombre, condicion, detalle = '') {
@@ -18,7 +19,7 @@ function revisar(nombre, condicion, detalle = '') {
 }
 const suma = m => m.reduce((a, b) => a + b, 0);
 const UNO = [{ x: 0, y: 0, girar: false }];
-const conTinta = (d, campo) => ({ ...d, tinta: d[campo] });
+const conTinta = (d, campo) => ({ ...d, niveles: [d[campo]] });
 
 function probarDistancias() {
     console.log('\n▶ Distancias');
@@ -57,6 +58,57 @@ function probarAnalisis() {
     revisar('imagen lisa: null', analizarDibujo(imagen(50, 50, () => [200, 200, 200])) === null);
 }
 
+function probarColores() {
+    console.log('\n▶ Varios colores');
+    const hex = d => nivelesDeColor(d, 9).colores.join(' ');
+    revisar('carita: amarillo y negro', analizarDibujo(carita()).colores.length === 2, hex(analizarDibujo(carita())));
+    revisar('letras de un color: uno', analizarDibujo(letras()).colores.length === 1);
+    for (const [nombre, ruido] of [
+        ['limpio', 0],
+        ['con ruido de JPG', 14],
+    ]) {
+        const d = analizarDibujo(escudo(ruido));
+        revisar(`escudo ${nombre}: 4 colores, sin inventar en los bordes difusos`, d.colores.length === 4, hex(d));
+        const { niveles } = nivelesDeColor(d, 4);
+        const parte = niveles.map(n => n.filter(v => v >= 128).length / niveles[0].filter(v => v >= 128).length);
+        // Áreas dibujadas: amarillo 12,5 %, rojo 37,5 %, azul 25 % y negro 25 %.
+        const bien = [1, 0.875, 0.5, 0.25].every((p, k) => Math.abs(parte[k] - p) < 0.02);
+        revisar(`escudo ${nombre}: cada color ocupa lo suyo`, bien, parte.map(p => p.toFixed(3)).join(' '));
+    }
+    const d = analizarDibujo(escudo());
+    revisar(
+        'se puede pedir menos colores',
+        nivelesDeColor(d, 2).colores.every(c => nivelesDeColor(d, 4).colores.includes(c)),
+        nivelesDeColor(d, 2).colores.join(' '),
+    );
+    const h = analizarDibujo(hocico());
+    const negro = nivelesDeColor(h, 3)
+        .niveles.at(-1)
+        .map(v => (v >= 128 ? 1 : 0));
+    const huecos = contarPartes(
+        negro.map(v => 1 - v),
+        h.ancho,
+        h.alto,
+    );
+    revisar('contorno fino entre dos colores: sin cortes', contarPartes(negro, h.ancho, h.alto) === 1 && huecos === 2);
+}
+
+function probarNiveles() {
+    console.log('\n▶ Niveles de color');
+    const d = analizarDibujo(escudo());
+    for (const cuantos of [2, 3, 4]) {
+        const dibujo = { ...d, niveles: nivelesDeColor(d, cuantos).niveles };
+        const alturas = alturasLlavero(cuantos);
+        const m = disenarLlavero(dibujo, { forma: 'redondo', tamano: 50 });
+        const adentro = m.niveles.every((n, k) => !k || n.every((v, i) => !v || m.niveles[k - 1][i]));
+        revisar(`${cuantos} niveles: cada uno apoyado en el de abajo`, m.niveles.length === cuantos && adentro);
+        const v = generarLlaveros(dibujo, { forma: 'redondo', tamano: 50 }, UNO);
+        const zs = [...new Set([...v].filter((_, i) => i % 3 === 2).map(z => z.toFixed(1)))].sort().join(' ');
+        const espera = [0, ...alturas].map(z => z.toFixed(1)).join(' ');
+        revisar(`${cuantos} niveles: malla cerrada con sus alturas`, cerrada(v) === 0 && zs === espera, zs);
+    }
+}
+
 // Triángulos de la tapa de abajo que tapan el punto (x, y): 0 en el agujero.
 function apoyado(v, x, y) {
     for (let i = 0; i < v.length; i += 9) {
@@ -83,7 +135,7 @@ function probarFormas() {
             const v = generarLlaveros(dibujo, opciones, UNO);
             const [x, y, z] = [0, 1, 2].map(k => rango(v, k));
             revisar('ancho de 50 mm', Math.abs(x[1] - x[0] - 50) < 0.3, `(${x[1].toFixed(1)} × ${y[1].toFixed(1)} mm)`);
-            revisar('apoya en 0 y llega a 3,2 mm', z[0] === 0 && Math.abs(z[1] - LLAVERO.relieve) < 1e-6);
+            revisar('apoya en 0 y llega a 3,2 mm', z[0] === 0 && Math.abs(z[1] - 3.2) < 1e-6);
             revisar('malla cerrada', cerrada(v) === 0, `(${cerrada(v)} sueltas, ${v.length / 9} triángulos)`);
             revisar('la base es una sola pieza', contarPartes(d.base, d.ancho, d.alto) === 1);
             const agujero = suma(rellenarHuecos(d.base, d.ancho, d.alto)) - suma(d.base);
@@ -102,7 +154,7 @@ function probarFinos() {
     // El trazo mide unos 0,25 mm: tiene que quedar de al menos 0,55 mm en una fila que cruza el lado izquierdo.
     const medio = Math.round(d.alto - (1 + 20) / d.mm) * d.ancho;
     const corridas =
-        d.relieve
+        d.niveles[0]
             .subarray(medio, medio + d.ancho)
             .join('')
             .match(/1+/g) ?? [];
@@ -150,6 +202,8 @@ function probarCopias() {
 
 probarDistancias();
 probarAnalisis();
+probarColores();
+probarNiveles();
 probarFormas();
 probarFinos();
 probarOpciones();

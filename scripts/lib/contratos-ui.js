@@ -85,11 +85,16 @@ export const CONTRATOS = {
             'motor/llavero-medidas',
             'motor/placa-medidas',
             'ui/llavero-imagen',
+            'ui/llavero-colores',
             'ui/util-dom',
             FORMATO,
         ],
     },
-    'ui/llavero-imagen': { exports: { analizarDibujo: 1 }, importa: [] },
+    'ui/llavero-imagen': { exports: { analizarDibujo: 1 }, importa: ['ui/llavero-colores'] },
+    'ui/llavero-colores': {
+        exports: { separarColores: 2, nivelesDeColor: 2, aHex: 1, MAXIMO_COLORES: 'valor' },
+        importa: [],
+    },
     'ui/placa-imagen': {
         exports: { luminancias: 1, buscarQr: 1, esDestacado: 1, analizarLamina: 1 },
         importa: [],

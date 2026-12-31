@@ -41,3 +41,39 @@ export const trazoFino = () =>
         const m = Math.max(Math.abs(x - 150), Math.abs(y - 150));
         return m < 100 && m >= 98 ? NEGRO : BLANCO;
     });
+
+/**
+ * Escudo de cuatro colores en franjas verticales, sobre blanco y con los bordes difuminados como en una
+ * imagen real (320 × 320): amarillo 1/8, rojo 3/8, azul 2/8 y negro 2/8.
+ * @param {number} [ruido] variación al azar (repetible) de cada canal.
+ */
+export function escudo(ruido = 0) {
+    const franja = (x, y) => {
+        if (x < 32 || x >= 288 || y < 32 || y >= 288) return BLANCO;
+        const f = (x - 32) / 256;
+        return f < 1 / 8 ? [250, 210, 40] : f < 4 / 8 ? [215, 35, 40] : f < 6 / 8 ? [35, 70, 170] : [15, 15, 15];
+    };
+    let semilla = 7;
+    const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647 - 0.5) * 2 * ruido;
+    return imagen(320, 320, (x, y) => {
+        const c = [0, 0, 0];
+        for (const dy of [-1, 0, 1])
+            for (const dx of [-1, 0, 1]) franja(x + dx, y + dy).forEach((v, k) => (c[k] += v / 9));
+        return c.map(v => v + azar());
+    });
+}
+
+/** Disco crema con un contorno negro de 4 px sobre un cuadrado marrón, todo difuminado (320 × 320). */
+export function hocico() {
+    const punto = (x, y) => {
+        if (x < 20 || x >= 300 || y < 20 || y >= 300) return BLANCO;
+        const d = Math.hypot(x - 160, y - 160);
+        return Math.abs(d - 90) < 2 ? NEGRO : d < 90 ? [246, 217, 176] : [200, 141, 75];
+    };
+    return imagen(320, 320, (x, y) => {
+        const c = [0, 0, 0];
+        for (const dy of [-1, 0, 1])
+            for (const dx of [-1, 0, 1]) punto(x + dx, y + dy).forEach((v, k) => (c[k] += v / 9));
+        return c;
+    });
+}

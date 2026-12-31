@@ -717,7 +717,12 @@
                 <fieldset id="partesLlavero">
                     <legend>Qué va en relieve</legend>
                     <label class="opcion"
-                        ><input type="radio" name="partesLlavero" value="oscuro" checked /><span
+                        ><input type="radio" name="partesLlavero" value="colores" checked /><span
+                            ><b>Todos los colores</b><br /><small>Cada color a su altura, con una pausa.</small></span
+                        ></label
+                    >
+                    <label class="opcion"
+                        ><input type="radio" name="partesLlavero" value="oscuro" /><span
                             ><b>Sólo lo oscuro</b><br /><small>Los trazos de un dibujo pintado.</small></span
                         ></label
                     >
@@ -744,21 +749,25 @@
                 <fieldset>
                     <legend>Colores</legend>
                     <label class="tilde"
-                        ><input type="checkbox" id="dosColores" checked /> Dos colores (con una pausa para cambiar el
-                        filamento)</label
+                        ><input type="checkbox" id="variosColores" checked /> Cambiar de color (con una pausa para
+                        cambiar el filamento)</label
                     >
-                    <div class="dos" id="coloresLlavero">
+                    <label id="cuantosColoresFila"
+                        >Colores del dibujo
+                        <select id="cuantosColores"></select
+                    ></label>
+                    <div class="colores-llavero" id="coloresLlavero">
                         <label>Base <input type="color" id="colorBase" value="#ffffff" /></label>
-                        <label>Dibujo <input type="color" id="colorDibujo" value="#1a1a1a" /></label>
+                        <div id="coloresDibujo"></div>
                     </div>
+                    <p class="nota" id="cambiosLlavero"></p>
                 </fieldset>
                 <label
                     >Cantidad
                     <input type="number" id="cantidadLlavero" inputmode="numeric" min="1" max="99" step="1" value="1"
                 /></label>
                 <p class="nota">
-                    Sirve para logos, dibujos y textos. Las fotos no quedan bien en dos colores: para eso está la
-                    litofanía.
+                    Sirve para logos, dibujos y textos. Las fotos no quedan bien: para eso está la litofanía.
                 </p>
                 <button type="button" class="boton grande primario" id="generarLlavero">Generar llavero</button>
             </div>
